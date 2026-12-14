@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blue List</title>
+<meta name="description" content="A quiet to-do list built around one question: what is the one thing today?" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --white: #ffffff;
+    --panel: #f5f8fd;
+    --blue: #2563eb;
+    --deep: #1e3a8a;
+    --soft: #93c5fd;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2ebf9;
+    --line-soft: #eef4fc;
+    --blue-wash: #eff6ff;
+    --shadow: 0 24px 48px -32px rgba(37, 99, 235, 0.45), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+    --ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--white);
+    color: var(--ink);
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 44px 20px 80px;
+  }
+
+  h1, h2, h3, p, ul, li, figure { margin: 0; }
+  ul { list-style: none; padding: 0; }
+  button { font: inherit; color: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+    border-radius: 6px;
+    box-shadow: var(--ring);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .muted { color: var(--muted); }
+  .small { font-size: 0.84rem; }
+
+  /* ---------- head ---------- */
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--deep);
+    font-size: 1.12rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .brand::before {
+    content: "";
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    background: var(--blue);
+  }
+
+  .head-side {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    margin-left: auto;
+  }
+
+  .date {
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .keys {
+    color: var(--muted);
+    font-size: 0.76rem;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--deep);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    background: var(--panel);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* ---------- section basics ---------- */
+  .section { margin-top: 42px; }
+  .today { margin-top: 38px; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  h2 {
+    font-size: 1.16rem;
+    font-weight: 650;
+    color: var(--deep);
+    letter-spacing: -0.01em;
+  }
+
+  .section-note {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  /* ---------- the one thing ---------- */
+  .one-label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin: 0 0 10px 4px;
+  }
+
+  .one-card {
+    position: relative;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 34px 30px 26px;
+    text-align: center;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .one-card.has-task { cursor: pointer; }
+  .one-card.has-task:hover { border-color: var(--soft); }
+  .one-card.has-task:active { transform: translateY(1px); }
+
+  .one-top {
+    position: absolute;
+    top: 14px; right: 16px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .link {
+    background: none;
+    border: 0;
+    padding: 4px 6px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--muted) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+  .link:hover { color: var(--blue); text-decoration-color: var(--soft); }
+  .link.strong { color: var(--blue); }
+
+  .check-ring {
+    width: 38px; height: 38px;
+    margin: 4px auto 16px;
+    padding: 0;
+    border: 2px solid var(--soft);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--blue);
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+  .one-card.has-task:hover .check-ring { border-color: var(--blue); background: var(--blue-wash); }
+  .check-ring svg { width: 19px; height: 19px; opacity: 0; transition: opacity 0.18s ease; }
+  .one-card.has-task:hover .check-ring svg, .check-ring:focus-visible svg { opacity: 0.4; }
+  .one-card.celebrate .check-ring svg { opacity: 1; }
+
+  .one-title {
+    font-size: clamp(1.5rem, 4.6vw, 2.1rem);
+    line-height: 1.22;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--deep);
+    max-width: 30ch;
+    margin: 0 auto;
+    overflow-wrap: anywhere;
+  }
+
+  .note-input {
+    display: block;
+    width: 100%;
+    max-width: 42ch;
+    margin: 10px auto 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    text-align: center;
+    font: inherit;
+    font-size: 0.94rem;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+  .note-input::placeholder { color: var(--muted); opacity: 0.72; }
+  .note-input:focus { background: var(--panel); color: var(--ink); }
+
+  .one-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--soft);
+    background: var(--blue-wash);
+    color: var(--deep);
+    font-size: 0.78rem;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .chip:hover { background: #e3efff; border-color: var(--blue); }
+  .chip.ghost {
+    background: transparent;
+    color: var(--muted);
+    border-color: var(--line);
+    border-style: dashed;
+  }
+  .chip.ghost:hover { color: var(--blue); border-color: var(--soft); }
+
+  .one-empty .one-q {
+    font-size: 1.24rem;
+    font-weight: 600;
+    color: var(--deep);
+    letter-spacing: -0.015em;
+  }
+  .one-empty .small { margin-top: 6px; }
+  .one-empty .link { margin-top: 12px; font-size: 0.9rem; }
+  .check-ring.is-empty { border-style: dashed; opacity: 0.7; cursor: default; }
+  .check-ring.is-empty svg { display: none; }
+
+  .one-card.celebrate .check-ring {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: var(--white);
+  }
+  .one-card.celebrate .check-ring svg {
+    opacity: 1;
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    animation: draw 0.45s ease forwards;
+  }
+  .one-card.celebrate .one-title { opacity: 0.55; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  /* ---------- inputs ---------- */
+  .add {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .add input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.97rem;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 14px;
+  }
+  .add input[type="text"]::placeholder { color: var(--muted); }
+  .add input[type="text"]:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: var(--ring);
+  }
+
+  .add select {
+    font: inherit;
+    font-size: 0.84rem;
+    color: var(--deep);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 0 8px;
+    cursor: pointer;
+  }
+
+  .btn {
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-radius: 11px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    background: var(--blue);
+    color: var(--white);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .btn:hover { background: #1d4fd8; }
+  .btn.quiet {
+    background: var(--white);
+    color: var(--blue);
+    border-color: var(--soft);
+  }
+  .btn.quiet:hover { background: var(--blue-wash); }
+
+  /* ---------- rows ---------- */
+  .rows { margin-top: 4px; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 4px 11px 2px;
+    border-bottom: 1px solid var(--line-soft);
+    border-radius: 8px;
+    background: var(--white);
+    transition: background-color 0.15s ease, opacity 0.2s ease;
+  }
+  .row:hover { background: #fbfdff; }
+  .row.dragging { opacity: 0.45; }
+  .row.is-going { opacity: 0; }
+
+  .grip {
+    color: #c3d3ea;
+    font-size: 0.92rem;
+    line-height: 1;
+    cursor: grab;
+    padding: 4px 2px;
+    user-select: none;
+  }
+  .grip:active { cursor: grabbing; }
+
+  .row-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+
+  .check {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 18px; height: 18px;
+    margin: 3px 0 0;
+    border: 1.5px solid #b9cce8;
+    border-radius: 5px;
+    background: var(--white);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .check:hover { border-color: var(--blue); }
+  .check:checked { background: var(--blue); border-color: var(--blue); }
+  .check:checked::after {
+    content: "";
+    width: 9px; height: 5px;
+    border-left: 2px solid var(--white);
+    border-bottom: 2px solid var(--white);
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  .row-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.99rem;
+    overflow-wrap: anywhere;
+    padding-top: 1px;
+  }
+
+  .row-tools {
+    display: flex;
+    gap: 2px;
+    flex: none;
+  }
+
+  .icon {
+    width: 26px; height: 26px;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .icon:hover:not(:disabled) { color: var(--blue); border-color: var(--line); background: var(--blue-wash); }
+  .icon:disabled { opacity: 0.3; cursor: default; }
+
+  .row .chip { font-size: 0.74rem; padding: 3px 9px; }
+
+  /* done bar */
+  .done-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+    margin-top: 10px;
+  }
+
+  .progress {
+    flex: 1;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--line-soft);
+    overflow: hidden;
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--blue);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .done-count {
+    color: var(--muted);
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  /* ---------- later ---------- */
+  .later .add input[type="text"] { background: var(--panel); border-color: transparent; }
+  .later .add input[type="text"]:focus { background: var(--white); border-color: var(--blue); }
+
+  .later-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .later-row .row-title { color: var(--ink); font-size: 0.95rem; }
+  .later-row .icon { font-size: 1rem; }
+  .later-row .today-btn {
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--blue);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .later-row .today-btn:hover { border-color: var(--soft); background: var(--blue-wash); }
+
+  .empty-line {
+    color: var(--muted);
+    font-size: 0.88rem;
+    padding: 12px 2px 4px;
+  }
+
+  /* ---------- picker ---------- */
+  .picker {
+    border: 1px solid var(--soft);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    margin-top: -6px;
+    margin-bottom: 6px;
+  }
+  .picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .picker-head h3 { font-size: 0.95rem; color: var(--deep); font-weight: 650; }
+  .picker-list { display: grid; gap: 2px; }
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    background: var(--white);
+    border: 0;
+    border-radius: 9px;
+    padding: 10px 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  .pick:hover { background: var(--blue-wash); }
+  .pick .from {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex: none;
+  }
+  .picker .empty-line { padding: 4px 2px 8px; }
+
+  /* ---------- footer ---------- */
+  .foot {
+    margin-top: 58px;
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+  }
+
+  .foot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .summary {
+    margin-top: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 22px;
+    animation: rise 0.3s ease;
+  }
+  .summary h3 {
+    font-size: 1.02rem;
+    color: var(--deep);
+    margin-bottom: 6px;
+  }
+  .summary p { color: var(--muted); font-size: 0.92rem; }
+  .summary .counts { color: var(--ink); font-weight: 600; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+  .history { margin-top: 22px; }
+  .history summary {
+    color: var(--deep);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 0;
+    width: max-content;
+  }
+  .history-list {
+    margin-top: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+    border-top: 1px solid var(--line-soft);
+  }
+  .history-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 0.88rem;
+  }
+  .history-item .date { color: var(--ink); }
+  .history-item .numbers { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+  .save-warning {
+    color: #9a3412;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    margin-top: 18px;
+  }
+
+  .noscript {
+    margin: 20px auto;
+    max-width: 560px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--ink);
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 560px) {
+    .wrap { padding: 28px 16px 64px; }
+    .keys { display: none; }
+    .head { margin-bottom: 24px; }
+    .head-side { width: 100%; margin-left: 0; }
+    .one-card { padding: 28px 18px 22px; border-radius: 18px; }
+    .one-top { top: 10px; right: 10px; }
+    .one-title { font-size: 1.5rem; }
+    .add { flex-wrap: wrap; }
+    .add select { padding: 8px; order: 1; }
+    .add .btn { order: 2; flex: 1; padding: 10px 14px; }
+    .add input[type="text"] { flex-basis: 100%; }
+    .grip { display: none; }
+    .row { gap: 6px; padding-right: 0; }
+    .icon { width: 30px; height: 30px; }
+    .one-meta { margin-top: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="top">
+
+  <header class="head">
+    <h1 class="brand">Blue List</h1>
+    <div class="head-side">
+      <p class="date" id="date-line"></p>
+      <p class="keys" aria-hidden="true"><kbd>N</kbd> or <kbd>/</kbd> new task</p>
+    </div>
+  </header>
+
+  <p class="noscript" id="noscript">Blue List needs JavaScript switched on to save anything.</p>
+
+  <section aria-labelledby="one-label">
+    <h2 class="sr-only" id="one-label">The one thing</h2>
+    <span class="one-label" aria-hidden="true">The one thing</span>
+    <article
+      class="one-card"
+      id="one-card"
+      aria-live="polite"
+      aria-label="The one thing"
+    ></article>
+    <div id="picker" class="picker" hidden role="dialog" aria-labelledby="picker-title" aria-modal="false">
+      <div class="picker-head">
+        <h3 id="picker-title">Make it the one thing</h3>
+        <button type="button" class="link" id="picker-close">Close</button>
+      </div>
+      <div class="picker-list" id="picker-list"></div>
+    </div>
+  </section>
+
+  <section class="today" aria-labelledby="today-title">
+    <div class="section-head">
+      <h2 id="today-title">Today</h2>
+      <p class="section-note" id="today-note"></p>
+    </div>
+
+    <form class="add" id="today-form">
+      <label class="sr-only" for="today-input">Add a task for today</label>
+      <input type="text" id="today-input" maxlength="160" placeholder="Add something for today" autocomplete="off" />
+      <label class="sr-only" for="today-est">Time estimate</label>
+      <select id="today-est">
+        <option value="0">time</option>
+        <option value="15">15 min</option>
+        <option value="30">30 min</option>
+        <option value="60">60 min</option>
+      </select>
+      <button class="btn" type="submit">Add</button>
+    </form>
+
+    <ul class="rows" id="today-list"></ul>
+    <p class="empty-line" id="today-empty" hidden>Nothing lined up. A quiet list is allowed.</p>
+
+    <div class="done-bar">
+      <span class="progress" aria-hidden="true"><span id="progress-bar"></span></span>
+      <span class="done-count" id="done-count" aria-live="polite">0 done today</span>
+      <button type="button" class="link strong" id="undo" hidden>Undo</button>
+    </div>
+  </section>
+
+  <section class="section later" aria-labelledby="later-title">
+    <div class="section-head">
+      <h2 id="later-title">Later</h2>
+      <p class="section-note">no date, no pressure</p>
+    </div>
+
+    <form class="add" id="later-form">
+      <label class="sr-only" for="later-input">Anything on your mind</label>
+      <input type="text" id="later-input" maxlength="160" placeholder="anything on your mind..." autocomplete="off" />
+      <button class="btn quiet" type="submit">Save</button>
+    </form>
+
+    <ul class="rows" id="later-list"></ul>
+    <p class="empty-line" id="later-empty">Ideas land here so they stop nagging.</p>
+  </section>
+
+  <footer class="foot">
+    <div class="foot-row">
+      <button type="button" class="btn quiet" id="end-day">End the day</button>
+      <p class="small muted" id="foot-note">Saved in this browser. No account, no sync.</p>
+    </div>
+
+    <div class="summary" id="summary" hidden tabindex="-1" aria-live="polite"></div>
+
+    <details class="history">
+      <summary>History</summary>
+      <div class="history-list" id="history-list"></div>
+    </details>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "blueList.v1";
+  var ESTIMATES = [15, 30, 60];
+  var UNDO_MS = 6000;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var el = {
+    date: document.getElementById("date-line"),
+    card: document.getElementById("one-card"),
+    picker: document.getElementById("picker"),
+    pickerList: document.getElementById("picker-list"),
+    pickerClose: document.getElementById("picker-close"),
+    todayForm: document.getElementById("today-form"),
+    todayInput: document.getElementById("today-input"),
+    todayEst: document.getElementById("today-est"),
+    todayList: document.getElementById("today-list"),
+    todayEmpty: document.getElementById("today-empty"),
+    todayNote: document.getElementById("today-note"),
+    laterForm: document.getElementById("later-form"),
+    laterInput: document.getElementById("later-input"),
+    laterList: document.getElementById("later-list"),
+    laterEmpty: document.getElementById("later-empty"),
+    doneCount: document.getElementById("done-count"),
+    progress: document.getElementById("progress-bar"),
+    undo: document.getElementById("undo"),
+    endDay: document.getElementById("end-day"),
+    summary: document.getElementById("summary"),
+    history: document.getElementById("history-list"),
+    footNote: document.getElementById("foot-note"),
+    noscript: document.getElementById("noscript")
+  };
+
+  el.noscript.hidden = true;
+
+  /* ---------- state ---------- */
+  var day = dayKey(new Date());
+  var state = load();
+  var nextPrompt = false;     // after completing, ask "what is the one thing now?"
+  var undoTimer = null;
+  var dragId = null;
+  var completingOne = false;
+  var saveBroken = false;
+
+  function blank() {
+    return { day: day, one: null, today: [], later: [], doneToday: [], lastDone: null, archive: [] };
+  }
+
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (err) { saveBroken = true; }
+    var data = blank();
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") data = parsed;
+      } catch (err) { /* corrupted: start clean, keep nothing over risky data */ }
+    }
+    data.today = Array.isArray(data.today) ? data.today : [];
+    data.later = Array.isArray(data.later) ? data.later : [];
+    data.doneToday = Array.isArray(data.doneToday) ? data.doneToday : [];
+    data.archive = Array.isArray(data.archive) ? data.archive : [];
+    data.one = data.one && typeof data.one === "object" ? data.one : null;
+    data.day = typeof data.day === "string" ? data.day : day;
+
+    // A new calendar day resets the counter and files the old one away quietly.
+    if (data.day !== day) {
+      if (data.doneToday.length) {
+        data.archive.unshift({
+          date: data.day,
+          done: data.doneToday.length,
+          doneTitles: data.doneToday.map(function (t) { return t.title; }),
+          carried: data.today.length + (data.one ? 1 : 0)
+        });
+      }
+      data.day = day;
+      data.doneToday = [];
+      data.lastDone = null;
+    }
+    return data;
+  }
+
+  function save() {
+    if (saveBroken) { showSaveWarning(); return; }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (err) {
+      saveBroken = true;
+      showSaveWarning();
+    }
+  }
+
+  function showSaveWarning() {
+    if (document.getElementById("save-warning")) return;
+    var p = document.createElement("p");
+    p.className = "save-warning";
+    p.id = "save-warning";
+    p.textContent = "This browser is not letting the list save. It will stay until you reload the page.";
+    el.footNote.replaceWith(p);
+    el.footNote = p;
+  }
+
+  /* ---------- helpers ---------- */
+  function dayKey(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function uid() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function task(title, est) {
+    return { id: uid(), title: title, note: "", est: est || 0 };
+  }
+
+  function findToday(id) {
+    for (var i = 0; i < state.today.length; i++) if (state.today[i].id === id) return i;
+    return -1;
+  }
+
+  function findLater(id) {
+    for (var i = 0; i < state.later.length; i++) if (state.later[i].id === id) return i;
+    return -1;
+  }
+
+  function estimateLabel(min) {
+    return min ? min + " min" : "";
+  }
+
+  function nextEstimate(current) {
+    if (!current) return 15;
+    var at = ESTIMATES.indexOf(current);
+    return at === -1 || at === ESTIMATES.length - 1 ? 0 : ESTIMATES[at + 1];
+  }
+
+  function dayLabel(key) {
+    var parts = key.split("-").map(Number);
+    var d = new Date(parts[0], parts[1] - 1, parts[2], 12);
+    var sameYear = d.getFullYear() === new Date().getFullYear();
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "short", day: "numeric", month: "short",
+      year: sameYear ? undefined : "numeric"
+    }).format(d);
+  }
+
+  function plural(n, word) {
+    return n + " " + word + (n === 1 ? "" : "s");
+  }
+
+  function focusOne() {
+    var done = document.getElementById("complete-one");
+    if (done) { done.focus(); return; }
+    var pick = document.getElementById("pick-one");
+    if (pick) { pick.focus(); return; }
+    el.todayInput.focus();
+  }
+
+  /* ---------- render: the one thing ---------- */
+  function renderOne() {
+    var card = el.card;
+    card.classList.remove("celebrate");
+
+    if (!state.one) {
+      card.classList.remove("has-task");
+      card.removeAttribute("tabindex");
+      card.removeAttribute("role");
+      card.setAttribute("aria-label", "The one thing is empty");
+      var hasTasks = state.today.length + state.later.length > 0;
+      card.innerHTML =
+        '<div class="one-empty">' +
+          '<span class="check-ring is-empty" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>' +
+          '</span>' +
+          '<p class="one-q">' + (nextPrompt ? "What is the one thing now?" : "What is the one thing today?") + '</p>' +
+          (hasTasks
+            ? '<button type="button" class="link strong" id="pick-one">Pick from your tasks</button>'
+            : '<p class="small muted">Add a task below, then pick it here.</p>') +
+          '<p class="small muted">One task. The rest can wait in Today.</p>' +
+        '</div>';
+      var pick = document.getElementById("pick-one");
+      if (pick) pick.addEventListener("click", function () { openPicker(); });
+      return;
+    }
+
+    var t = state.one;
+    card.classList.add("has-task");
+
+    card.innerHTML =
+      '<div class="one-top" data-no-complete>' +
+        '<button type="button" class="link" id="swap" aria-label="Swap the one thing for another task">swap</button>' +
+        '<button type="button" class="link" id="not-today" aria-label="Move the one thing back to Today">not today</button>' +
+      '</div>' +
+      '<button type="button" class="check-ring" id="complete-one" aria-label="Complete the one thing: ' + esc(t.title) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>' +
+      '</button>' +
+      '<h3 class="one-title">' + esc(t.title) + '</h3>' +
+      '<label class="sr-only" for="note-input">A line about this task</label>' +
+      '<input class="note-input" id="note-input" type="text" maxlength="120" placeholder="a line about it, optional" value="' + esc(t.note || "") + '" data-no-complete />' +
+      '<div class="one-meta" data-no-complete>' +
+        (t.est
+          ? '<button type="button" class="chip" id="est-chip" aria-label="Estimate ' + t.est + ' minutes. Change estimate">' + t.est + ' min</button>'
+          : '<button type="button" class="chip ghost" id="est-chip" aria-label="Add a time estimate">+ time</button>') +
+      '</div>';
+
+    document.getElementById("complete-one").addEventListener("click", function (e) {
+      e.stopPropagation();
+      completeOne();
+    });
+    document.getElementById("swap").addEventListener("click", function (e) {
+      e.stopPropagation();
+      openPicker();
+    });
+    document.getElementById("not-today").addEventListener("click", function (e) {
+      e.stopPropagation();
+      moveOneBack();
+    });
+    document.getElementById("est-chip").addEventListener("click", function (e) {
+      e.stopPropagation();
+      state.one.est = nextEstimate(state.one.est);
+      save();
+      renderOne();
+      var chip = document.getElementById("est-chip");
+      if (chip) chip.focus();
+    });
+    document.getElementById("note-input").addEventListener("click", function (e) { e.stopPropagation(); });
+    document.getElementById("note-input").addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.target.blur(); }
+    });
+    document.getElementById("note-input").addEventListener("input", function (e) {
+      if (state.one) {
+        state.one.note = e.target.value;
+        save();
+      }
+    });
+  }
+
+  /* ---------- render: today ---------- */
+  function renderToday() {
+    var rows = state.today.map(function (t, i) {
+      var estChip = t.est
+        ? '<button type="button" class="chip" data-action="est" aria-label="Estimate ' + t.est + ' minutes, change it">' + t.est + 'm</button>'
+        : '';
+      return '<li class="row" draggable="true" data-id="' + esc(t.id) + '">' +
+        '<span class="grip" aria-hidden="true" title="Drag to reorder">⠿</span>' +
+        '<label class="row-main">' +
+          '<input type="checkbox" class="check" data-role="check" aria-label="Complete ' + esc(t.title) + '" />' +
+          '<span class="row-title">' + esc(t.title) + '</span>' +
+        '</label>' +
+        estChip +
+        '<span class="row-tools">' +
+          '<button type="button" class="icon" data-action="up" aria-label="Move ' + esc(t.title) + ' up"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+          '<button type="button" class="icon" data-action="down" aria-label="Move ' + esc(t.title) + ' down"' + (i === state.today.length - 1 ? " disabled" : "") + '>↓</button>' +
+        '</span>' +
+      '</li>';
+    });
+    el.todayList.innerHTML = rows.join("");
+    var isEmpty = state.today.length === 0;
+    el.todayEmpty.hidden = !isEmpty;
+    el.todayNote.textContent = state.today.length ? plural(state.today.length, "task") : "";
+  }
+
+  /* ---------- render: later ---------- */
+  function renderLater() {
+    el.laterList.innerHTML = state.later.map(function (t) {
+      return '<li class="later-row" data-id="' + esc(t.id) + '">' +
+        '<span class="row-title">' + esc(t.title) + '</span>' +
+        '<button type="button" class="today-btn" data-action="today" aria-label="Move ' + esc(t.title) + ' to Today">today</button>' +
+        '<button type="button" class="icon" data-action="delete" aria-label="Delete ' + esc(t.title) + '">×</button>' +
+      '</li>';
+    }).join("");
+    el.laterEmpty.hidden = state.later.length > 0;
+  }
+
+  /* ---------- render: done bar, progress, undo ---------- */
+  function renderDone() {
+    var done = state.doneToday.length;
+    var remaining = state.today.length + (state.one ? 1 : 0);
+    var total = done + remaining;
+    el.doneCount.textContent = done === 0 ? "0 done today" : done + " done today";
+    el.progress.style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+
+    var recent = state.lastDone && Date.now() - state.lastDone.at < UNDO_MS;
+    el.undo.hidden = !recent;
+    if (undoTimer) { window.clearTimeout(undoTimer); undoTimer = null; }
+    if (recent) {
+      undoTimer = window.setTimeout(function () {
+        el.undo.hidden = true;
+        state.lastDone = null;
+        save();
+      }, Math.max(400, UNDO_MS - (Date.now() - state.lastDone.at)));
+    }
+  }
+
+  /* ---------- render: history ---------- */
+  function renderHistory() {
+    if (!state.archive.length) {
+      el.history.innerHTML = '<p class="empty-line" style="padding:12px 2px">Nothing archived yet. End the day when you are done.</p>';
+      return;
+    }
+    el.history.innerHTML = state.archive.map(function (entry) {
+      var done = entry.done || 0;
+      var carried = entry.carried || 0;
+      return '<div class="history-item">' +
+        '<span class="date">' + esc(dayLabel(entry.date)) + '</span>' +
+        '<span class="numbers">' + (done ? done + " done" : "quiet") + " · " + (carried ? carried + " carried" : "nothing carried") + '</span>' +
+      '</div>';
+    }).join("");
+  }
+
+  function renderAll() {
+    renderOne();
+    renderToday();
+    renderLater();
+    renderDone();
+    renderHistory();
+
+    var todayLabel = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    el.date.textContent = todayLabel;
+
+    if (!el.picker.hidden) renderPicker();
+  }
+
+  /* ---------- actions: add ---------- */
+  function addToday(title, est) {
+    var clean = String(title || "").trim().replace(/\s+/g, " ");
+    if (!clean) return false;
+    state.today.push(task(clean, est));
+    save();
+    renderAll();
+    return true;
+  }
+
+  function addLater(title) {
+    var clean = String(title || "").trim().replace(/\s+/g, " ");
+    if (!clean) return false;
+    var t = task(clean, 0);
+    t.note = "";
+    state.later.unshift(t);
+    save();
+    renderAll();
+    return true;
+  }
+
+  /* ---------- actions: complete ---------- */
+  function markDone(t, from, index) {
+    state.lastDone = { task: t, from: from, index: index, at: Date.now() };
+    state.doneToday.push({ id: t.id, title: t.title, est: t.est || 0 });
+    save();
+  }
+
+  function completeToday(id, li) {
+    var index = findToday(id);
+    if (index === -1) return;
+    if (li && li.classList.contains("is-going")) return;
+    var t = state.today[index];
+    var finish = function () {
+      state.today.splice(index, 1);
+      markDone(t, "today", index);
+      renderAll();
+      focusNextCheck(index);
+    };
+    if (li && !reduceMotion) {
+      li.classList.add("is-going");
+      window.setTimeout(finish, 200);
+    } else {
+      finish();
+    }
+  }
+
+  function focusNextCheck(index) {
+    var checks = el.todayList.querySelectorAll('[data-role="check"]');
+    if (checks.length) {
+      var target = checks[Math.min(index, checks.length - 1)];
+      target.focus();
+    } else {
+      el.todayInput.focus();
+    }
+  }
+
+  function completeOne() {
+    if (!state.one || completingOne) return;
+    completingOne = true;
+    var t = state.one;
+    var card = el.card;
+    nextPrompt = true;
+
+    var finish = function () {
+      state.one = null;
+      markDone(t, "one", 0);
+      completingOne = false;
+      renderAll();
+      var pick = document.getElementById("pick-one");
+      if (pick) pick.focus();
+    };
+
+    if (!reduceMotion) {
+      card.classList.add("celebrate");
+      window.setTimeout(finish, 520);
+    } else {
+      finish();
+    }
+  }
+
+  function undoLast() {
+    var last = state.lastDone;
+    if (!last) return;
+    var t = last.task;
+    var at = -1;
+    for (var i = 0; i < state.doneToday.length; i++) {
+      if (state.doneToday[i].id === t.id) { at = i; break; }
+    }
+    if (at !== -1) state.doneToday.splice(at, 1);
+
+    if (last.from === "one") {
+      if (state.one) state.today.unshift(state.one);
+      state.one = t;
+    } else {
+      state.today.splice(Math.min(last.index, state.today.length), 0, t);
+    }
+    state.lastDone = null;
+    save();
+    renderAll();
+    if (last.from === "one") {
+      focusOne();
+    } else {
+      var row = el.todayList.querySelector('[data-id="' + t.id + '"] .check');
+      if (row) row.focus();
+    }
+  }
+
+  /* ---------- actions: one thing ---------- */
+  function moveOneBack() {
+    if (!state.one) return;
+    state.today.unshift(state.one);
+    state.one = null;
+    nextPrompt = false;
+    save();
+    renderAll();
+    var row = el.todayList.querySelector('[data-id="' + state.today[0].id + '"] .check');
+    if (row) row.focus();
+  }
+
+  function promote(id, from) {
+    var t = null;
+    if (from === "today") {
+      var i = findToday(id);
+      if (i === -1) return;
+      t = state.today.splice(i, 1)[0];
+    } else {
+      var j = findLater(id);
+      if (j === -1) return;
+      t = state.later.splice(j, 1)[0];
+    }
+    if (state.one) state.today.unshift(state.one);
+    state.one = t;
+    nextPrompt = false;
+    save();
+    closePicker();
+    renderAll();
+    focusOne();
+  }
+
+  function openPicker() {
+    el.picker.hidden = false;
+    renderPicker();
+    el.picker.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    var first = el.pickerList.querySelector("button");
+    if (first) first.focus(); else el.pickerClose.focus();
+  }
+
+  function closePicker() {
+    el.picker.hidden = true;
+    el.pickerList.innerHTML = "";
+  }
+
+  function renderPicker() {
+    var items = [];
+    state.today.forEach(function (t) { items.push({ task: t, from: "today" }); });
+    state.later.forEach(function (t) { items.push({ task: t, from: "later" }); });
+
+    if (!items.length) {
+      el.pickerList.innerHTML = '<p class="empty-line">Nothing to pick yet. Add a task below first.</p>';
+      return;
+    }
+    el.pickerList.innerHTML = items.map(function (item) {
+      return '<button type="button" class="pick" data-pick="' + esc(item.task.id) + '" data-from="' + item.from + '">' +
+        '<span>' + esc(item.task.title) + '</span>' +
+        (item.task.est ? '<span class="from">' + item.task.est + "m</span>" : '<span class="from">' + item.from + '</span>') +
+      '</button>';
+    }).join("");
+  }
+
+  /* ---------- actions: reorder ---------- */
+  function move(id, dir) {
+    var i = findToday(id);
+    if (i === -1) return;
+    var to = i + dir;
+    if (to < 0 || to >= state.today.length) return;
+    var moved = state.today.splice(i, 1)[0];
+    state.today.splice(to, 0, moved);
+    save();
+    renderAll();
+    var row = el.todayList.querySelector('[data-id="' + id + '"]');
+    if (row) {
+      var btn = row.querySelector('[data-action="' + (dir < 0 ? "up" : "down") + '"]');
+      if (btn && !btn.disabled) btn.focus();
+      else {
+        var back = row.querySelector('[data-action="' + (dir < 0 ? "down" : "up") + '"]');
+        if (back) back.focus();
+      }
+    }
+  }
+
+  /* ---------- actions: end of day ---------- */
+  function endDay() {
+    var done = state.doneToday.length;
+    var carried = state.today.length + (state.one ? 1 : 0);
+    var existing = state.archive.length && state.archive[0].date === day ? state.archive[0] : null;
+
+    var totalDone = done + (existing ? existing.done || 0 : 0);
+    var titles = (existing && existing.doneTitles ? existing.doneTitles : []).concat(
+      state.doneToday.map(function (t) { return t.title; })
+    );
+
+    if (!existing || done > 0) {
+      var entry = { date: day, done: totalDone, doneTitles: titles, carried: carried };
+      if (existing) state.archive[0] = entry;
+      else state.archive.unshift(entry);
+      state.doneToday = [];
+      state.lastDone = null;
+    }
+    state.day = day;
+    save();
+
+    var line;
+    if (totalDone === 0) line = "A quiet day is still a day. Tomorrow is already open.";
+    else if (totalDone === 1) line = "One thing done. That is the whole trick.";
+    else if (totalDone < 4) line = "Steady. Nothing here needs confetti.";
+    else line = "That was a good day. Let it be enough.";
+
+    el.summary.innerHTML =
+      '<h3>' + (existing && done === 0 ? "Already closed" : "Day closed") + '</h3>' +
+      '<p class="counts">' + (totalDone ? plural(totalDone, "task") + " done" : "Nothing marked done") +
+      (carried ? ", " + plural(carried, "task") + " moving to tomorrow" : ", nothing left over") + ".</p>" +
+      '<p>' + line + '</p>';
+    el.summary.hidden = false;
+    el.summary.focus();
+
+    renderAll();
+  }
+
+  /* ---------- events ---------- */
+  el.todayForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var value = el.todayInput.value;
+    var est = Number(el.todayEst.value) || 0;
+    if (addToday(value, est)) {
+      el.todayInput.value = "";
+      el.todayEst.value = "0";
+    }
+    el.todayInput.focus();
+  });
+
+  el.laterForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (addLater(el.laterInput.value)) el.laterInput.value = "";
+    el.laterInput.focus();
+  });
+
+  el.todayInput.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      el.todayInput.value = "";
+      el.todayEst.value = "0";
+      el.todayInput.blur();
+    }
+  });
+
+  el.laterInput.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      el.laterInput.value = "";
+      el.laterInput.blur();
+    }
+  });
+
+  el.todayList.addEventListener("change", function (e) {
+    var check = e.target.closest('[data-role="check"]');
+    if (!check) return;
+    var li = check.closest(".row");
+    completeToday(li.dataset.id, li);
+  });
+
+  el.todayList.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var li = btn.closest(".row");
+    if (!li) return;
+    var id = li.dataset.id;
+    var action = btn.dataset.action;
+    if (action === "up") move(id, -1);
+    else if (action === "down") move(id, 1);
+    else if (action === "est") {
+      var i = findToday(id);
+      if (i !== -1) {
+        state.today[i].est = nextEstimate(state.today[i].est);
+        save();
+        renderAll();
+        var row = el.todayList.querySelector('[data-id="' + id + '"]');
+        var chip = row && row.querySelector('[data-action="est"]');
+        if (chip) chip.focus();
+        else {
+          var tools = row && row.querySelector('[data-action="down"]');
+          if (tools) tools.focus();
+        }
+      }
+    }
+  });
+
+  el.todayList.addEventListener("keydown", function (e) {
+    var check = e.target.closest('[data-role="check"]');
+    if (check && e.key === "Enter") {
+      e.preventDefault();
+      var li = check.closest(".row");
+      completeToday(li.dataset.id, li);
+    }
+  });
+
+  // drag to reorder
+  el.todayList.addEventListener("dragstart", function (e) {
+    var li = e.target.closest(".row");
+    if (!li) return;
+    dragId = li.dataset.id;
+    li.classList.add("dragging");
+    try {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragId);
+    } catch (err) { /* older browsers, order still works on drop */ }
+  });
+
+  el.todayList.addEventListener("dragover", function (e) {
+    if (!dragId) return;
+    e.preventDefault();
+    var dragging = el.todayList.querySelector(".dragging");
+    if (!dragging) return;
+    var after = afterElement(e.clientY);
+    if (after == null) el.todayList.appendChild(dragging);
+    else el.todayList.insertBefore(dragging, after);
+  });
+
+  el.todayList.addEventListener("drop", function (e) {
+    if (!dragId) return;
+    e.preventDefault();
+    var order = Array.prototype.map.call(el.todayList.querySelectorAll(".row"), function (li) { return li.dataset.id; });
+    state.today.sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); });
+    dragId = null;
+    save();
+    renderAll();
+  });
+
+  el.todayList.addEventListener("dragend", function () {
+    el.todayList.querySelectorAll(".dragging").forEach(function (li) { li.classList.remove("dragging"); });
+    dragId = null;
+  });
+
+  function afterElement(y) {
+    var items = Array.prototype.slice.call(el.todayList.querySelectorAll(".row:not(.dragging)"));
+    var closest = null;
+    var closestOffset = -Infinity;
+    items.forEach(function (li) {
+      var box = li.getBoundingClientRect();
+      var offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closestOffset) { closestOffset = offset; closest = li; }
+    });
+    return closest;
+  }
+
+  el.laterList.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var li = btn.closest(".later-row");
+    if (!li) return;
+    var id = li.dataset.id;
+    var action = btn.dataset.action;
+    if (action === "today") {
+      var i = findLater(id);
+      if (i === -1) return;
+      var t = state.later.splice(i, 1)[0];
+      state.today.push(t);
+      save();
+      renderAll();
+      var row = el.todayList.querySelector('[data-id="' + id + '"] .check');
+      if (row) row.focus();
+    } else if (action === "delete") {
+      var j = findLater(id);
+      if (j === -1) return;
+      state.later.splice(j, 1);
+      save();
+      renderAll();
+      el.laterInput.focus();
+    }
+  });
+
+  el.card.addEventListener("click", function (e) {
+    if (!state.one) return;
+    if (e.target.closest("[data-no-complete]")) return;
+    completeOne();
+  });
+
+  el.undo.addEventListener("click", undoLast);
+  el.endDay.addEventListener("click", endDay);
+  el.pickerClose.addEventListener("click", function () {
+    closePicker();
+    var swap = document.getElementById("swap");
+    if (swap) swap.focus(); else focusOne();
+  });
+
+  el.pickerList.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-pick]");
+    if (!btn) return;
+    promote(btn.dataset.pick, btn.dataset.from);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !el.picker.hidden) {
+      closePicker();
+      var swap = document.getElementById("swap");
+      if (swap) swap.focus(); else focusOne();
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var typing = e.target.matches("input, select, textarea, [contenteditable]");
+    if (!typing && (e.key === "/" || e.key === "n" || e.key === "N")) {
+      e.preventDefault();
+      el.todayInput.focus();
+    }
+  });
+
+  /* ---------- keep the counter honest across midnight ---------- */
+  window.setInterval(function () {
+    var now = dayKey(new Date());
+    if (now !== state.day) {
+      state.archive.unshift({
+        date: state.day,
+        done: state.doneToday.length,
+        doneTitles: state.doneToday.map(function (t) { return t.title; }),
+        carried: state.today.length + (state.one ? 1 : 0)
+      });
+      state.day = now;
+      state.doneToday = [];
+      state.lastDone = null;
+      save();
+      renderAll();
+      var label = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+      el.date.textContent = label;
+    }
+  }, 60000);
+
+  /* ---------- go ---------- */
+  renderAll();
+  if (saveBroken) showSaveWarning();
+})();
+</script>
+</body>
+</html>
